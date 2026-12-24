@@ -1,0 +1,37 @@
+/* source(none): scan only the @source paths below, never the whole build tree. */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+
+/* Every package that writes class strings. Paths are relative to this file. */
+@source "../ui/*.go";
+@source "../pages/*.go";
+@source "../markdown/*.go";
+@source "../elm/*/src/**/*.elm";
+/* The admin has its own stylesheet (admin-input.css); its classes stay out of
+   the one every visitor downloads. */
+@source not "../elm/admin";
+
+@layer base {
+  /* An open gallery lightbox holds the page still under it; the gutter keeps
+     the page from shifting sideways when its scrollbar goes. */
+  html:has([data-lightbox]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+    /* Chromium paints the gutter with the root's background, which the
+       backdrop cannot reach: give it the backdrop's colour over white, and
+       the body the white it had. */
+    background-color: color-mix(in srgb, var(--color-brown) 60%, white);
+    & body {
+      background-color: var(--color-white);
+    }
+  }
+
+  /* A picture whose file fails (a size the server has not built yet is a
+     404) keeps the box its width and height promise; WebKit shrinks it to
+     its alt text otherwise. :where keeps any class's aspect-ratio ahead. A
+     browser without typed attr() drops the rule and uses the attributes'
+     own hint, as before. */
+  :where(img[width][height]) {
+    aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+  }
+}
