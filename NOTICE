@@ -1,0 +1,4 @@
+The EUPL-1.2 (LICENSE) covers the code, its tests and its documentation.
+
+It does not cover static/files/, static/fonts-src/ or static/photos-src/.
+They belong to their owners, and this licence grants nothing in them.
