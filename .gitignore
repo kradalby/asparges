@@ -1,0 +1,29 @@
+node_modules
+elm-stuff/
+result
+result-*
+
+.direnv/
+.envrc.local
+
+# Local agent settings
+.claude/settings.local.json
+
+# asparges
+/asparges
+*.db
+*.db-*
+
+# Agent scratch: worktrees and plugin state
+.claude/worktrees/
+.superpowers/
+
+# Built by static/build.sh (go generate ./static)
+/static/dist/
+
+# Gallery browser test screenshots (e2e/gallery/run.sh)
+/e2e/gallery/out/
+__pycache__/
+
+# Admin browser test screenshots and results (e2e/admin/run.sh)
+/e2e/admin/out/
