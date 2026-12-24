@@ -6,12 +6,13 @@ import (
 	"github.com/grafana/grafana-foundation-sdk/go/prometheus"
 	"github.com/grafana/grafana-foundation-sdk/go/timeseries"
 	"github.com/grafana/grafana-foundation-sdk/go/units"
+	"github.com/kradalby/kra/promrules"
 )
 
 // The service's metrics are selected by $job and the host's HTTPS probe by
 // $site, so one dashboard serves the beta and production nodes.
 const (
-	job   = `job="$job"`
+	job   = promrules.Job
 	probe = `instance="$site"`
 )
 

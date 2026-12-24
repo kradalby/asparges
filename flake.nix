@@ -191,29 +191,25 @@
           inherit grafanaDashboards;
           # A rule changes only with its promtool test, and an alert with no
           # test is not done.
-          alerts =
-            let
-              rules =
-                calendar:
-                self.lib.prometheusRules {
-                  inherit pkgs calendar;
-                  job = "asparges";
-                };
-            in
-            pkgs.runCommand "asparges-alert-tests" { nativeBuildInputs = [ pkgs.prometheus.cli ]; } ''
-              mkdir work && cd work
-              cp ${rules true} rules.yaml
-              cp ${./cmd/dashboard/alerts.test.yaml} alerts.test.yaml
-              promtool check rules rules.yaml ${rules false}
-              promtool test rules alerts.test.yaml
-              for a in $(sed -n 's/^ *- alert: //p' rules.yaml); do
-                grep -q "alertname: $a\$" alerts.test.yaml || {
-                  echo "$a has no test in cmd/dashboard/alerts.test.yaml" >&2
-                  exit 1
-                }
-              done
-              touch $out
-            '';
+          alerts = kn.prometheusRules {
+            inherit pkgs;
+            name = "asparges";
+            src =
+              let
+                rules =
+                  calendar:
+                  self.lib.prometheusRules {
+                    inherit pkgs calendar;
+                    job = "asparges";
+                  };
+              in
+              pkgs.runCommand "asparges-alerts" { } ''
+                mkdir $out
+                cp ${rules true} $out/asparges.rules.yaml
+                cp ${rules false} $out/asparges-nocalendar.rules.yaml
+                cp ${./cmd/dashboard/alerts.test.yaml} $out/tests.yaml
+              '';
+          };
           golangci-lint = withStatic (kn.goLint common);
           formatting = kn.goFormat common;
           # db/dbsqlc is sqlc output with no //go:generate directive, so the

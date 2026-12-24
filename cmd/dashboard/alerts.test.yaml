@@ -1,7 +1,8 @@
 # promtool unit tests for the rules `dashboard -alerts asparges -calendar`
-# prints; the flake's alerts check writes them to rules.yaml beside this file.
+# prints; the flake's alerts check writes them to asparges.rules.yaml beside
+# this file.
 rule_files:
-  - rules.yaml
+  - asparges.rules.yaml
 
 evaluation_interval: 1m
 
