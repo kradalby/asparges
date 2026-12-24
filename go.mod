@@ -6,6 +6,7 @@ require (
 	github.com/cenkalti/backoff/v5 v5.0.3
 	github.com/chasefleming/elem-go v0.37.0
 	github.com/google/go-cmp v0.7.0
+	github.com/grafana/grafana-foundation-sdk/go v0.0.20
 	github.com/juanfont/headscale v0.29.7
 	github.com/kradalby/kra v0.0.0-20261216200854-fefb02e5d636
 	github.com/peterbourgon/ff/v4 v4.0.0-beta.1
