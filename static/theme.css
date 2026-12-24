@@ -1,0 +1,68 @@
+/* The site's look, shared by site.css (input.css) and admin.css
+   (admin-input.css): colours, fonts, and the v3 behaviour the site relies on.
+   Imported after tailwindcss, so @theme here replaces its defaults. */
+
+/* v4 wraps hover in @media (hover: hover); v3 did not, so a tap on a phone
+   showed hover styles (photo credit, link colour). Keep the v3 behaviour. */
+@custom-variant hover (&:hover);
+
+@theme {
+  /* Only the colours the site uses, so a porter cannot pick an oklch gray that
+     is close to, but not, the v3 hex the site rendered. */
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+  --color-gray-200: #e5e7eb; /* v3 default border colour, see @layer base */
+  --color-gray-500: #6b7280;
+  --color-gray-600: #4b5563;
+
+  --color-brown: #b7a8a2;
+  --color-brown-border: #b6a7a1;
+  --color-brown-link: #9c8d87;
+  --color-brown-text: #757471;
+  --color-sort: #211f1e;
+  --color-lys-eukalyptus: #b4c0bd;
+  --color-mork-eukalyptus: #4a5348;
+  --color-mose: #647048;
+  --color-kalk: #cac3b5;
+  /* Headings of 24 px and up only: WCAG AA asks 3:1 of those, and tre on the
+     brown/20 tint has no more. Smaller ones take rust. */
+  --color-tre: #9f856b;
+  --color-rust: #835f40;
+
+  /* Avenir is the device's own font, where it has one. */
+  --font-*: initial;
+  --font-sans: "Avenir", sans-serif;
+  --font-system:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-display: "Cardillac", cursive;
+  --font-mono: monospace;
+}
+
+/* build.sh converts exactly the files named here. */
+@font-face {
+  font-family: "Cardillac";
+  src: url("/static/fonts/Hoftype-Cardillac.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* v3 preflight behaviour that v4 dropped and the site relies on. */
+@layer base {
+  /* v3 default border colour; v4 uses currentColor (Markdown heading border, hr). */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  /* v4 shows the arrow cursor on buttons. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
