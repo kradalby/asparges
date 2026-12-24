@@ -348,6 +348,18 @@ tests:
         alertname: AspargesCalendarRefused
         exp_alerts: []
 
+  - name: a scrape gap does not make an old refusal look new
+    interval: 1m
+    input_series:
+      - series: 'asparges_calendar_reads_total{result="refused", instance="asparges:80", job="asparges"}'
+        values: "1x60 _x12 1x60"
+      - series: 'process_start_time_seconds{instance="asparges:80", job="asparges"}'
+        values: "-90000x60 _x12 -90000x60"
+    alert_rule_test:
+      - eval_time: 85m
+        alertname: AspargesCalendarRefused
+        exp_alerts: []
+
   - name: a restart without a refusal is none
     interval: 1m
     input_series:
