@@ -43,7 +43,7 @@ Rules for changing the code are in [AGENTS.md](AGENTS.md). The code is EUPL-1.2
 | `images/`                  | Every image file: originals, crops, variants, URLs, the vips pipeline, the build worker.                                                             |
 | `static/`                  | Embedded assets, served by `kra/assets`: Tailwind input, font sources, logo and icons, fixed-page photo masters, and `build.sh` that builds `dist/`. |
 | `elm/<app>`                | The Elm apps: `admin`, `gallery` (the lightbox), `calendar` (the contact page's booking calendar).                                                   |
-| `nix/`                     | The NixOS module, its eval test, two VM tests, the hardening smoke, the slim vips.                                                                   |
+| `nix/`                     | The NixOS module, its eval test, two VM tests, the slim vips.                                                                                        |
 | `e2e/admin`, `e2e/gallery` | Browser suites.                                                                                                                                      |
 | `docs/`                    | [Admin API contract](docs/admin-api.md), [running it](docs/deploy.md).                                                                               |
 
@@ -144,9 +144,8 @@ operator. The API contract is [docs/admin-api.md](docs/admin-api.md).
   `grafanaDashboards`, `elm-test-admin`, `elm-test-calendar`,
   `elm-test-gallery`, `module-eval`, and on x86_64-linux the VM tests
   `vm-basic` (the unit, photos, restore, a child killed at the memory cap)
-  and `vm-tsnet` (the grant against headscale). CI runs each as its own job on x86_64 and
-  aarch64, the lists read from the flake, and on aarch64 also the unit's
-  sandbox on a real kernel (`nix build .#hardening-smoke`, run as root).
+  and `vm-tsnet` (the grant against headscale). CI builds every flake output on
+  x86_64 and aarch64.
 - `cd elm/<app> && elm-test-rs` runs one Elm app's tests.
 
 ### Browser suites

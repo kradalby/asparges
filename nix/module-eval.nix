@@ -67,8 +67,8 @@ let
 
   check = cond: msg: if cond then true else throw "module-eval: ${msg}";
 
-  # The sandbox a decoder of uploads runs in. hardening-smoke runs whatever
-  # the unit holds, so only this notices a line gone.
+  # The sandbox a decoder of uploads runs in. The VM test runs whatever the
+  # unit holds, so only this notices a line gone.
   hardening = {
     CapabilityBoundingSet = [ "CAP_NET_ADMIN" ];
     AmbientCapabilities = [ "CAP_NET_ADMIN" ];
