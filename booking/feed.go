@@ -12,9 +12,11 @@ import (
 	"log/slog"
 	"maps"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -118,8 +120,9 @@ var (
 
 // Config configures a Feed.
 type Config struct {
-	// URL is the public iCal address of the calendar.
-	URL string
+	// URL is the public iCal address. UseCalDAV selects a private collection instead.
+	URL    string
+	caldav *calDAVLogin
 	// Path keeps the last good copy, so a restart while the feed is down
 	// still has the bookings, within MaxAge of their read.
 	Path string
@@ -158,6 +161,9 @@ type shownState struct {
 // Open returns a Feed with the days of the last good copy, if there is one
 // and it is younger than MaxAge. Run keeps them current.
 func Open(cfg Config) *Feed {
+	if cfg.caldav != nil {
+		cfg.URL = cfg.caldav.URL
+	}
 	if cfg.Client == nil {
 		cfg.Client = &http.Client{Timeout: Timeout}
 	}
@@ -401,20 +407,37 @@ func (f *Feed) refresh(ctx context.Context) (string, error) {
 }
 
 func (f *Feed) fetch(ctx context.Context) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, f.cfg.URL, nil)
+	method, status := http.MethodGet, http.StatusOK
+	var payload io.Reader
+	client := *f.cfg.Client
+	if f.cfg.caldav != nil {
+		method, status, payload = "REPORT", http.StatusMultiStatus, strings.NewReader(calendarQuery)
+		// Credentials belong only to the configured collection.
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	req, err := http.NewRequestWithContext(ctx, method, f.cfg.URL, payload)
 	if err != nil {
 		return nil, err
+	}
+	if login := f.cfg.caldav; login != nil {
+		req.SetBasicAuth(login.Username, login.Password)
+		req.Header.Set("Depth", "1")
+		req.Header.Set("Content-Type", "application/xml; charset=utf-8")
 	}
 
 	req.Header.Set("User-Agent", "asparges (+https://aspargesgaarden.no)")
 
-	resp, err := f.cfg.Client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
+		// The collection path can identify the calendar owner.
+		if e, ok := errors.AsType[*url.Error](err); ok && f.cfg.caldav != nil {
+			return nil, fmt.Errorf("CalDAV request: %w", e.Err)
+		}
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode != status {
 		return nil, fmt.Errorf("%w %d", errStatus, resp.StatusCode)
 	}
 
@@ -446,7 +469,14 @@ func (f *Feed) parse(body []byte) (days Days, bookings int, err error) {
 	y := site.Today(f.cfg.Now()).Year
 	first, last := site.Date{Year: y - 1, Month: time.January, Day: 1}, site.Date{Year: y + 4, Month: time.December, Day: 31}
 
-	spans, bookings, err := parse(bytes.NewReader(body), midnight(first, 0), midnight(last, 1))
+	calendars := []io.Reader{bytes.NewReader(body)}
+	if f.cfg.caldav != nil {
+		calendars, err = calDAVCalendars(body)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+	spans, bookings, err := parse(midnight(first, 0), midnight(last, 1), calendars...)
 	if err != nil {
 		return nil, 0, err
 	}

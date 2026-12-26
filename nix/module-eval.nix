@@ -171,8 +171,30 @@ assert check (lib.hasInfix "--base-url=https://beta.aspargesgaarden.no" custom.E
 assert check (lib.hasInfix "--tailscale-auth-key-path=%d/tskey" custom.ExecStart)
   "custom ExecStart missing auth key path: ${custom.ExecStart}";
 assert check (
-  custom.LoadCredential == "tskey:/run/agenix/asparges-tskey"
-) "custom LoadCredential is ${custom.LoadCredential}";
+  custom.LoadCredential == [ "tskey:/run/agenix/asparges-tskey" ]
+) "unexpected Tailscale credential";
+assert check (
+  let
+    unit = unitFor {
+      enable = true;
+      tailscaleKeyPath = "/run/key";
+      caldavFile = "/run/calendar";
+    };
+  in
+  unit.LoadCredential == [
+    "tskey:/run/key"
+    "caldav:/run/calendar"
+  ]
+  && lib.hasInfix "--caldav-file=%d/caldav" unit.ExecStart
+  && !lib.hasInfix "/run/calendar" unit.ExecStart
+) "pass the CalDAV credential through systemd";
+assert check (
+  failedAssertions {
+    enable = true;
+    caldavFile = "/run/calendar";
+    calendarURL = "https://calendar.example/a";
+  } != [ ]
+) "refuse two calendar sources";
 assert check (
   custom.StateDirectory == "asparges-beta"
 ) "custom StateDirectory is ${custom.StateDirectory}";

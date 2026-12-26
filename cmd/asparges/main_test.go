@@ -198,6 +198,7 @@ func TestServeConfigValidate(t *testing.T) {
 		listen   string
 		dev      bool
 		calendar string
+		caldav   string
 		wantErr  error
 	}{
 		{name: "prod", baseURL: "https://aspargesgaarden.no", listen: "127.0.0.1:8090"},
@@ -219,12 +220,13 @@ func TestServeConfigValidate(t *testing.T) {
 		{name: "base-empty-fragment", baseURL: "https://aspargesgaarden.no#", listen: "127.0.0.1:8090", wantErr: errBaseURL},
 		{name: "base-port-only", baseURL: "http://:8090", listen: "127.0.0.1:8090", wantErr: errBaseURL},
 		{name: "calendar", baseURL: "https://aspargesgaarden.no", listen: "127.0.0.1:8090", calendar: "https://calendar.example/a%40b/basic.ics"},
+		{name: "two calendars", baseURL: "https://aspargesgaarden.no", listen: ":8090", calendar: "https://calendar.example/feed", caldav: "/run/calendar", wantErr: errCalendarSource},
 		{name: "calendar-port-only", baseURL: "https://aspargesgaarden.no", listen: "127.0.0.1:8090", calendar: "https://:443/basic.ics", wantErr: errCalendarURL},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := serveConfig{baseURL: tt.baseURL, listenAddr: tt.listen, dev: tt.dev, calendarURL: tt.calendar}.validate()
+			err := serveConfig{baseURL: tt.baseURL, listenAddr: tt.listen, dev: tt.dev, calendarURL: tt.calendar, caldavFile: tt.caldav}.validate()
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}

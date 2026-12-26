@@ -100,6 +100,12 @@ in
       '';
     };
 
+    caldavFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Path to a private JSON file with the CalDAV collection URL, username and password. Use instead of calendarURL.";
+    };
+
     calendarURL = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.strMatching "https?://[A-Za-z0-9.-]+(:[0-9]+)?([/?#][^[:space:]]*)?"
@@ -109,7 +115,7 @@ in
       description = ''
         Public iCal address of the booking calendar. The service reads it every
         5 minutes, keeps the last good copy in dataDir, and draws the taken
-        days on the contact page. Null shows no calendar.
+        days on the contact page. Leave both calendar options null to hide it.
       '';
     };
 
@@ -137,6 +143,10 @@ in
 
   config = lib.mkIf cfg.enable {
     assertions = [
+      {
+        assertion = cfg.caldavFile == null || cfg.calendarURL == null;
+        message = "Set only one of services.asparges.caldavFile and services.asparges.calendarURL";
+      }
       {
         assertion = lib.hasPrefix stateRoot cfg.dataDir && cfg.dataDir != stateRoot;
         message = "services.asparges.dataDir must be a directory under ${stateRoot}, got ${cfg.dataDir}";
@@ -198,6 +208,7 @@ in
           ]
           # systemd expands %d inside the quoted argument.
           ++ lib.optional (cfg.tailscaleKeyPath != null) "--tailscale-auth-key-path=%d/tskey"
+          ++ lib.optional (cfg.caldavFile != null) "--caldav-file=%d/caldav"
           ++ lib.optional cfg.noindex "--noindex"
           ++ lib.optional (cfg.umamiSiteId != null) "--umami-site-id=${cfg.umamiSiteId}"
           # systemd reads % as a specifier; the feed address has %40 in it.
@@ -262,8 +273,10 @@ in
         SystemCallFilter = [ "@system-service" ];
         SystemCallErrorNumber = "EPERM";
       }
-      // lib.optionalAttrs (cfg.tailscaleKeyPath != null) {
-        LoadCredential = "tskey:${cfg.tailscaleKeyPath}";
+      // lib.optionalAttrs (cfg.tailscaleKeyPath != null || cfg.caldavFile != null) {
+        LoadCredential =
+          lib.optional (cfg.tailscaleKeyPath != null) "tskey:${cfg.tailscaleKeyPath}"
+          ++ lib.optional (cfg.caldavFile != null) "caldav:${cfg.caldavFile}";
       }
       // lib.optionalAttrs (cfg.environmentFile != null) {
         EnvironmentFile = cfg.environmentFile;
