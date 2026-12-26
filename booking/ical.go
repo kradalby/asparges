@@ -55,13 +55,32 @@ type prop struct {
 	floating **time.Location
 }
 
-// parse reads the bookings in an iCalendar feed between lo and hi, every
-// time of a repeating one included (see expand), and counts the events that
-// are bookings (not cancelled). It reads all of the feed or fails: one
-// whole VCALENDAR, every line of it, every event dated without a guess. An
-// error page, a cut-off body or one line or event it cannot be sure of is
-// an error, never fewer bookings.
-func parse(r io.Reader, lo, hi time.Time) (spans []span, bookings int, err error) {
+// Expand all calendars in one pass so a CalDAV response shares the same
+// work limit as a single iCal feed.
+func parse(lo, hi time.Time, calendars ...io.Reader) (spans []span, bookings int, err error) {
+	var events []*event
+	for _, r := range calendars {
+		items, err := readCalendar(r)
+		if err != nil {
+			return nil, 0, err
+		}
+		events = append(events, items...)
+	}
+
+	for _, e := range events {
+		if !e.cancelled {
+			bookings++
+		}
+	}
+
+	spans, err = expand(events, lo, hi)
+
+	return spans, bookings, err
+}
+
+// readCalendar accepts one whole VCALENDAR. A cut-off body or a single
+// unreadable event must fail the read or a booked day could appear free.
+func readCalendar(r io.Reader) ([]*event, error) {
 	var (
 		stack   []string
 		ev      *event
@@ -146,22 +165,19 @@ func parse(r io.Reader, lo, hi time.Time) (spans []span, bookings int, err error
 	}
 
 	if err := unfold(r, handle); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	if !ended {
-		return nil, 0, fmt.Errorf("%w: no END:VCALENDAR", errNotCalendar)
+		return nil, fmt.Errorf("%w: no END:VCALENDAR", errNotCalendar)
 	}
 
-	for _, e := range events {
-		if !e.cancelled {
-			bookings++
-		}
+	// A CalDAV event query must return an event in each calendar object.
+	if len(events) == 0 {
+		return nil, errEmpty
 	}
 
-	spans, err = expand(events, lo, hi)
-
-	return spans, bookings, err
+	return events, nil
 }
 
 // once are the properties an event has at most one of (RFC 5545): with

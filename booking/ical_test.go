@@ -42,7 +42,7 @@ func day(s string) site.Date {
 var lo, hi = midnight(day("2026-01-01"), 0), midnight(day("2028-12-31"), 1)
 
 func parseAll(ics string) ([]span, int, error) {
-	return parse(strings.NewReader(ics), lo, hi)
+	return parse(lo, hi, strings.NewReader(ics))
 }
 
 // takenIn parses ics and returns the taken days of 2026–2028, sorted.
@@ -74,7 +74,7 @@ func TestGoogleFeed(t *testing.T) {
 
 	defer f.Close()
 
-	spans, bookings, err := parse(f, lo, hi)
+	spans, bookings, err := parse(lo, hi, f)
 	require.NoError(t, err)
 	require.Len(t, spans, 82)
 	require.Equal(t, 82, bookings)
@@ -410,7 +410,7 @@ func FuzzParse(f *testing.F) {
 	}
 
 	f.Fuzz(func(_ *testing.T, b []byte) {
-		if spans, _, err := parse(bytes.NewReader(b), lo, hi); err == nil {
+		if spans, _, err := parse(lo, hi, bytes.NewReader(b)); err == nil {
 			taken(spans, day("2026-01-01"), day("2028-12-31"))
 		}
 	})

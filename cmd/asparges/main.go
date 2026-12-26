@@ -111,6 +111,7 @@ type serveConfig struct {
 	noindex     bool
 	umamiSiteID string
 	calendarURL string
+	caldavFile  string
 	e2eFixtures string
 }
 
@@ -137,7 +138,8 @@ func newServeCmd(a *app, parent *ff.FlagSet) *ff.Command {
 	fs.BoolVar(&cfg.dev, 0, "dev", "local development: no Tailscale, metrics and admin on the loopback-only local listener")
 	fs.BoolVar(&cfg.noindex, 0, "noindex", "keep the site out of search engines (beta): noindex on every response, robots.txt disallows all, no IndexNow")
 	fs.StringVar(&cfg.umamiSiteID, 0, "umami-site-id", "", "the site's id on the Umami server; empty puts no tracker on the pages")
-	fs.StringVar(&cfg.calendarURL, 0, "calendar-url", "", "public iCal address of the booking calendar, read every 5 minutes; empty shows no calendar")
+	fs.StringVar(&cfg.caldavFile, 0, "caldav-file", "", "private JSON file with the booking calendar URL and read-only CalDAV credentials")
+	fs.StringVar(&cfg.calendarURL, 0, "calendar-url", "", "public iCal address of the booking calendar, read every 5 minutes")
 	fs.StringVar(&cfg.e2eFixtures, 0, "e2e-fixtures", "", "with --dev: the browser tests' photo folder; fills an empty data directory with their data, runs the clock from their fixed day and mounts the hooks POST /__reset (deletes everything), /__touch/{id} and /__crop/{id}")
 
 	return &ff.Command{
@@ -157,9 +159,10 @@ func newServeCmd(a *app, parent *ff.FlagSet) *ff.Command {
 }
 
 var (
-	errBaseURL     = errors.New("--base-url must be an http(s) origin without path, query or trailing slash")
-	errDevOnly     = errors.New("--e2e-fixtures needs --dev")
-	errCalendarURL = errors.New("--calendar-url must be an http(s) address")
+	errBaseURL        = errors.New("--base-url must be an http(s) origin without path, query or trailing slash")
+	errDevOnly        = errors.New("--e2e-fixtures needs --dev")
+	errCalendarURL    = errors.New("--calendar-url must be an http(s) address")
+	errCalendarSource = errors.New("choose only one of --calendar-url and --caldav-file")
 )
 
 func (c serveConfig) validate() error {
@@ -179,6 +182,9 @@ func (c serveConfig) validate() error {
 		return errDevOnly
 	}
 
+	if c.calendarURL != "" && c.caldavFile != "" {
+		return errCalendarSource
+	}
 	if c.calendarURL != "" {
 		u, err := url.Parse(c.calendarURL)
 		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
@@ -262,15 +268,21 @@ func serve(ctx context.Context, log *slog.Logger, cfg serveConfig) error {
 	}
 
 	var cal *booking.Feed
-	if cfg.calendarURL != "" {
-		cal = booking.Open(booking.Config{
+	if cfg.calendarURL != "" || cfg.caldavFile != "" {
+		feed := booking.Config{
 			URL:  cfg.calendarURL,
 			Path: filepath.Join(cfg.dataDir, booking.FileName),
 			Now:  now,
 			Log:  log,
 			// Run, the only caller, starts once public is set.
 			Changed: func() { public.CalendarChanged() },
-		})
+		}
+		if cfg.caldavFile != "" {
+			if err := feed.UseCalDAV(cfg.caldavFile); err != nil {
+				return err
+			}
+		}
+		cal = booking.Open(feed)
 	}
 
 	public = server.New(server.Config{

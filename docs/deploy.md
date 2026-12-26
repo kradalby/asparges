@@ -41,7 +41,8 @@ Every `asparges serve` flag is an option:
 | `environmentFile`  | `null`                       | Alternative: `TS_AUTHKEY=…` in an env file.                                                                            |
 | `noindex`          | `false`                      | `X-Robots-Tag: noindex`, `robots.txt` disallows all, IndexNow off.                                                     |
 | `umamiSiteId`      | `null`                       | Unset: no tracker and no Umami origin in the CSP.                                                                      |
-| `calendarURL`      | `null`                       | Public iCal feed of the booking calendar (Google's "public address in iCal format"). Unset: no calendar on `/kontakt`. |
+| `calendarURL`      | `null`                       | Public iCal feed of the booking calendar (Google's "public address in iCal format"). Use only with `caldavFile` unset. |
+| `caldavFile`       | `null`                       | Path to a private JSON file for [the booking calendar](#the-booking-calendar), read through `LoadCredential`.          |
 | `logLevel`         | `info`                       |                                                                                                                        |
 
 ```nix
@@ -57,6 +58,28 @@ If the host snapshots the database as root, run that job after
 service cannot write.
 
 ## The booking calendar
+
+Choose one source. Leave both unset to hide the calendar.
+
+- For a public feed set `calendarURL` to the iCal address.
+- For CalDAV set `caldavFile = config.age.secrets.asparges-caldav.path;`.
+  Give a dedicated account read access only to the booking calendar. Keep
+  the following JSON in the encrypted secret. Use the final HTTPS collection
+  address since the reader refuses redirects.
+
+```json
+{
+  "url": "https://mail.example.test/dav/cal/owner@example.test/bookings/",
+  "username": "reader@example.test",
+  "password": "<reader app password>"
+}
+```
+
+The service requests dates, status and recurrence fields with a CalDAV
+`REPORT`. A partial response fails the read. Stalwart hides confidential
+events from shared readers, so keep bookings visible to the reader. Before
+changing sources, compare the occupied dates the reader sees with the
+owner's calendar, including moved and cancelled bookings.
 
 No calendar, and an alert, is better than a wrong one. The service reads the
 feed every 5 minutes and keeps the last whole read in `calendar.json`. While
@@ -143,7 +166,7 @@ runtime's:
 | `asparges_calendar_taken_dates_ahead`               | Taken days from today on in the calendar in use.                |
 | `asparges_calendar_taken_dates_lost_total`          | Taken days ahead that reads took away; a passed day is none.    |
 
-The `asparges_calendar_*` metrics exist only where `calendarURL` is set.
+The `asparges_calendar_*` metrics exist only where `calendarURL` or `caldavFile` is set.
 
 The alert rules and the Grafana dashboard come from `cmd/dashboard`, the rules
 from the expressions its panels chart. A host loads both from the flake:
@@ -153,7 +176,7 @@ services.prometheus.ruleFiles = [
   (inputs.asparges.lib.prometheusRules {
     inherit pkgs;
     job = "asparges";    # the scrape job; every rule selects it
-    calendar = true;     # where calendarURL is set
+    calendar = true;     # where calendarURL or caldavFile is set
   })
 ];
 ```
