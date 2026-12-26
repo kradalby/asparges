@@ -1,0 +1,33 @@
+# Runs as root on a real aarch64 kernel, so it is no flake check.
+name: hardening smoke
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  hardening-smoke-aarch64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Nix
+        uses: NixOS/nix-installer-action@v1.0.0
+
+      - name: Setup Nix cache (hestia)
+        uses: Mic92/hestia@v3.1.0
+
+      # Root and the runner's systemd, so it runs outside the nix sandbox.
+      - name: hardening-smoke
+        run: sudo "$(nix build -L --no-link --print-out-paths .#packages.aarch64-linux.hardening-smoke)/bin/asparges-hardening-smoke"

@@ -144,8 +144,8 @@ operator. The API contract is [docs/admin-api.md](docs/admin-api.md).
   `grafanaDashboards`, `elm-test-admin`, `elm-test-calendar`,
   `elm-test-gallery`, `module-eval`, and on x86_64-linux the VM tests
   `vm-basic` (the unit, photos, restore, a child killed at the memory cap)
-  and `vm-tsnet` (the grant against headscale). CI runs each as its own job on x86_64 and
-  aarch64, the lists read from the flake, and on aarch64 also the unit's
+  and `vm-tsnet` (the grant against headscale). CI builds every flake output on x86_64 and
+  aarch64, and on aarch64 also runs the unit's
   sandbox on a real kernel (`nix build .#hardening-smoke`, run as root).
 - `cd elm/<app> && elm-test-rs` runs one Elm app's tests.
 
