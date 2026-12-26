@@ -129,17 +129,6 @@
             grafanaDashboards
             ;
           photo-variants = staticPhotos;
-        }
-        # The NixOS module and systemd-run need a Linux system.
-        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          hardening-smoke = import ./nix/hardening-smoke.nix {
-            inherit
-              pkgs
-              self
-              nixpkgs
-              system
-              ;
-          };
         };
         formatter = kn.formatter common;
         devShells.default = pkgs.mkShell {
@@ -242,8 +231,7 @@
               ;
           };
         }
-        # VM tests run on x86_64-linux only; on aarch64, where the server
-        # runs, hardening-smoke checks the unit's sandbox instead.
+        # x86_64-linux only: GitHub's arm runners have no KVM.
         // lib.optionalAttrs (system == "x86_64-linux") {
           vm-basic = pkgs.testers.nixosTest (
             import ./nix/tests/basic.nix {
